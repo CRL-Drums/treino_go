@@ -1,0 +1,249 @@
+basePath: /
+definitions:
+  domain.Task:
+    properties:
+      created_at:
+        description: instante de criação
+        type: string
+      id:
+        description: int64 é comum p/ ID autoincrement
+        type: integer
+      notes:
+        description: observações
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.TaskStatus'
+        description: PENDING/PROCESSED
+      title:
+        description: título simples
+        type: string
+      updated_at:
+        description: instante da última atualização
+        type: string
+    type: object
+  domain.TaskStatus:
+    enum:
+    - PENDING
+    - PROCESSED
+    type: string
+    x-enum-varnames:
+    - StatusPending
+    - StatusProcessed
+  httpapi.createReq:
+    properties:
+      notes:
+        example: Ler Effective Go
+        type: string
+      title:
+        example: Estudar Go
+        type: string
+    type: object
+  httpapi.updateReq:
+    properties:
+      notes:
+        description: idem
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.TaskStatus'
+        enum:
+        - PENDING
+        - PROCESSED
+      title:
+        description: ponteiro = campo opcional
+        type: string
+    type: object
+info:
+  contact:
+    name: Cláudio (aprendendo Go)
+  description: API em Go com CRUD, SQLite em memória, 1 endpoint assíncrono e Swagger.
+  title: Go API Sample (Tasks)
+  version: "1.0"
+paths:
+  /v1/tasks:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.Task'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Lista todas as Tasks
+      tags:
+      - tasks
+    post:
+      consumes:
+      - application/json
+      description: Cria uma nova task com status PENDING
+      parameters:
+      - description: payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.createReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Task'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Cria uma Task
+      tags:
+      - tasks
+  /v1/tasks/{id}:
+    delete:
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Remove uma Task
+      tags:
+      - tasks
+    get:
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Task'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Obtém Task por ID
+      tags:
+      - tasks
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.updateReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Task'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Atualiza campos de uma Task
+      tags:
+      - tasks
+  /v1/tasks/{id}/process:
+    post:
+      description: Adiciona a task na fila do worker; ele marcará como PROCESSED depois
+        de ~150ms.
+      parameters:
+      - description: ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Enfileira processamento assíncrono
+      tags:
+      - tasks
+swagger: "2.0"
